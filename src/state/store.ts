@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { writable, derived, get } from "svelte/store";
 import { nanoid } from "nanoid";
 import { Track } from "../llm/schema";
 import {
@@ -12,27 +12,6 @@ import {
 } from "./persist";
 
 export type PlaybackStatus = "stopped" | "playing" | "paused";
-
-type State = {
-  library: Track[];
-  currentId: string | null;
-  status: PlaybackStatus;
-  playhead: { section: number; bar: number; beat: number };
-  settings: Settings;
-
-  selectTrack: (id: string) => void;
-  upsertTrack: (track: Track) => void;
-  deleteTrack: (id: string) => void;
-  updateTrack: (patch: Partial<Track>) => void;
-
-  setStatus: (s: PlaybackStatus) => void;
-  setPlayhead: (p: { section: number; bar: number; beat: number }) => void;
-  setSettings: (s: Settings) => void;
-};
-
-const initialLib = loadLibrary();
-const initialSettings = loadSettings();
-const initialId = loadLastOpenedId();
 
 export const newBlankTrack = (): Track => ({
   id: nanoid(),
@@ -55,51 +34,55 @@ export const newBlankTrack = (): Track => ({
   version: 1,
 });
 
-export const useStore = create<State>((set, get) => ({
-  library: initialLib,
-  currentId: initialId && initialLib.some((t) => t.id === initialId) ? initialId : initialLib[0]?.id ?? null,
-  status: "stopped",
-  playhead: { section: 0, bar: 0, beat: 0 },
-  settings: initialSettings,
+const initialLib = loadLibrary();
+const initialSettings = loadSettings();
+const initialId = loadLastOpenedId();
 
-  selectTrack: (id) => {
-    set({ currentId: id, playhead: { section: 0, bar: 0, beat: 0 } });
-    saveLastOpenedId(id);
-  },
-  upsertTrack: (track) => {
-    const lib = get().library;
+export const library = writable<Track[]>(initialLib);
+export const currentId = writable<string | null>(
+  initialId && initialLib.some((t) => t.id === initialId) ? initialId : initialLib[0]?.id ?? null,
+);
+export const status = writable<PlaybackStatus>("stopped");
+export const playhead = writable<{ section: number; bar: number; beat: number }>({
+  section: 0,
+  bar: 0,
+  beat: 0,
+});
+export const settings = writable<Settings>(initialSettings);
+
+export const currentTrack = derived(
+  [library, currentId],
+  ([$lib, $id]) => $lib.find((t) => t.id === $id) ?? null,
+);
+
+library.subscribe((lib) => saveLibrary(lib));
+settings.subscribe((s) => saveSettings(s));
+currentId.subscribe((id) => {
+  if (id) saveLastOpenedId(id);
+});
+
+export function selectTrack(id: string) {
+  currentId.set(id);
+  playhead.set({ section: 0, bar: 0, beat: 0 });
+}
+
+export function upsertTrack(track: Track) {
+  library.update((lib) => {
     const idx = lib.findIndex((t) => t.id === track.id);
-    const next = idx >= 0 ? lib.map((t, i) => (i === idx ? track : t)) : [...lib, track];
-    set({ library: next, currentId: track.id });
-    saveLibrary(next);
-    saveLastOpenedId(track.id);
-  },
-  deleteTrack: (id) => {
-    const next = get().library.filter((t) => t.id !== id);
-    set({
-      library: next,
-      currentId: next[0]?.id ?? null,
-      playhead: { section: 0, bar: 0, beat: 0 },
-    });
-    saveLibrary(next);
-  },
-  updateTrack: (patch) => {
-    const id = get().currentId;
-    if (!id) return;
-    const lib = get().library.map((t) => (t.id === id ? { ...t, ...patch } : t));
-    set({ library: lib });
-    saveLibrary(lib);
-  },
+    return idx >= 0 ? lib.map((t, i) => (i === idx ? track : t)) : [...lib, track];
+  });
+  currentId.set(track.id);
+}
 
-  setStatus: (s) => set({ status: s }),
-  setPlayhead: (p) => set({ playhead: p }),
-  setSettings: (s) => {
-    set({ settings: s });
-    saveSettings(s);
-  },
-}));
+export function deleteTrack(id: string) {
+  library.update((lib) => lib.filter((t) => t.id !== id));
+  const remaining = get(library);
+  currentId.set(remaining[0]?.id ?? null);
+  playhead.set({ section: 0, bar: 0, beat: 0 });
+}
 
-export function currentTrack(): Track | null {
-  const { library, currentId } = useStore.getState();
-  return library.find((t) => t.id === currentId) ?? null;
+export function updateCurrentTrack(patch: Partial<Track>) {
+  const id = get(currentId);
+  if (!id) return;
+  library.update((lib) => lib.map((t) => (t.id === id ? { ...t, ...patch } : t)));
 }

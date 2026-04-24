@@ -11,12 +11,12 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "noEmit": true,
-    "jsx": "react-jsx",
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "types": ["vitest/globals", "@testing-library/jest-dom"]
+    "verbatimModuleSyntax": false,
+    "types": ["vitest/globals", "svelte"]
   },
   "include": ["src", "test"]
 }

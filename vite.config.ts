@@ -1,10 +1,10 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
 
 export default defineConfig({
   base: process.env.GITHUB_PAGES === "true" ? "/Changes/" : "/",
-  plugins: [react()],
+  plugins: [svelte()],
   test: {
     globals: true,
     environment: "jsdom",

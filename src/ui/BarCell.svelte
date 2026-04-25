@@ -24,8 +24,15 @@
       .join(" "),
   );
 
+  const invalidSymbols = $derived(
+    bar.chords.filter((c) => parseChord(c.symbol) === null).map((c) => c.symbol),
+  );
+
   function commit() {
-    const tokens = text.trim().split(/\s+/).filter(Boolean);
+    // Normalise whitespace around "/" so "C / D" is parsed as one slash chord
+    // rather than three separate tokens.
+    const normalised = text.replace(/\s*\/\s*/g, "/");
+    const tokens = normalised.trim().split(/\s+/).filter(Boolean);
     const totalExplicit = tokens.reduce((sum, t) => {
       const m = /:(\d+(?:\.\d+)?)$/.exec(t);
       return sum + (m ? Number(m[1]) : 0);
@@ -64,24 +71,60 @@
       }}
       aria-label="Edit bar chords"
     />
+    <div class="bar-hint">
+      <code>Cmaj7</code> · <code>Cmaj7 G7</code> (split evenly) ·
+      <code>Cmaj7:3 A7:1</code> (explicit beats) ·
+      <code>C/E</code> (slash chord)
+    </div>
   </div>
 {:else}
   <div
-    class="bar {isCurrent ? 'current' : ''}"
+    class="bar {isCurrent ? 'current' : ''} {invalidSymbols.length > 0 ? 'has-invalid' : ''}"
     role="button"
     tabindex="0"
     onclick={() => (editing = true)}
     onkeydown={(e) => e.key === "Enter" && (editing = true)}
     title="Click or press Enter to edit"
   >
-    {#each bar.chords as c, i (i)}
-      {@const valid = parseChord(c.symbol) !== null}
-      <span
-        class="chord {valid ? '' : 'invalid'}"
-        title={valid ? "" : "Unknown chord — plays as triad"}
-      >
-        {c.symbol}
-      </span>
-    {/each}
+    <div class="chord-row">
+      {#each bar.chords as c, i (i)}
+        {@const valid = parseChord(c.symbol) !== null}
+        <span
+          class="chord {valid ? '' : 'invalid'}"
+          title={valid ? "" : `"${c.symbol}" couldn't be parsed — plays as a major triad on the parsed root, if any`}
+        >
+          {c.symbol}
+        </span>
+      {/each}
+    </div>
+    {#if invalidSymbols.length > 0}
+      <div class="bar-error" role="alert">
+        ⚠ couldn't parse: {invalidSymbols.map((s) => `"${s}"`).join(", ")}
+      </div>
+    {/if}
   </div>
 {/if}
+
+<style>
+  .bar { flex-direction: column; align-items: stretch; }
+  .chord-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .bar.has-invalid { outline-color: var(--error); outline-style: dashed; outline-width: 1px; outline-offset: -1px; }
+  .bar-error {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--error);
+    line-height: 1.3;
+  }
+  .bar-hint {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .bar-hint code {
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+</style>

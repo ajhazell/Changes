@@ -10,6 +10,9 @@
   import type { Style, TimeSig } from "../llm/schema";
   import * as engine from "../audio/engine";
   import { encodeShareLink } from "../state/persist";
+  import HelpDialog from "./HelpDialog.svelte";
+
+  let helpOpen = $state(false);
 
   onMount(() => {
     engine.setPlayheadCallback((p) => playhead.set(p));
@@ -140,8 +143,11 @@
       {/if}
       <button onclick={doShare}>Share</button>
       <button onclick={doExport}>Export</button>
+      <button onclick={() => (helpOpen = true)} aria-label="Help" title="Help (chord syntax, shortcuts)">?</button>
     </div>
   </header>
 {:else}
   <header class="header"></header>
 {/if}
+
+<HelpDialog open={helpOpen} onClose={() => (helpOpen = false)} />

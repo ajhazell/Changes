@@ -110,6 +110,21 @@
     </select>
   </div>
 
+  <div class="field">
+    <label style="display: flex; gap: 6px; align-items: center; cursor: pointer">
+      <input
+        type="checkbox"
+        checked={$settings.randomiseVariation}
+        onchange={(e) => settings.update((s) => ({ ...s, randomiseVariation: (e.currentTarget as HTMLInputElement).checked }))}
+      />
+      <span>Randomise variation</span>
+    </label>
+    <small style="color: var(--muted)">
+      Off: same chart plays the same way every time. On: comping, walking
+      bass, and pattern choices vary each play-through.
+    </small>
+  </div>
+
   <h3 style="margin-top: 24px">Mixer</h3>
   <div class="mixer">
     {#each ["piano", "bass", "drums"] as const as p (p)}

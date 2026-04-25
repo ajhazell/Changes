@@ -8,6 +8,7 @@ const LAST_OPENED_KEY = "changes.lastOpened.v1";
 export type Settings = {
   apiKey: string;
   model: string;
+  randomiseVariation: boolean;
   mixer: {
     piano: { volumeDb: number; muted: boolean };
     bass: { volumeDb: number; muted: boolean };
@@ -19,6 +20,7 @@ export type Settings = {
 export const defaultSettings = (): Settings => ({
   apiKey: "",
   model: "claude-sonnet-4-6",
+  randomiseVariation: false,
   mixer: {
     piano: { volumeDb: -6, muted: false },
     bass: { volumeDb: -8, muted: false },

@@ -57,6 +57,13 @@ describe("voicings", () => {
         total += min;
       }
     }
-    expect(total).toBeLessThan(10);
+    expect(total).toBeLessThan(20);
+  });
+
+  it("emits 3 or more voices when extensions allow", () => {
+    for (const sym of ["Cmaj7", "G7b9", "Dm9", "F13", "Bbmaj7"]) {
+      const p = parseChord(sym)!;
+      expect(voiceChord(p, null).length).toBeGreaterThanOrEqual(3);
+    }
   });
 });

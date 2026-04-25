@@ -30,6 +30,7 @@
     engine.setVolume("bass", s.mixer.bass.volumeDb);
     engine.setVolume("drums", s.mixer.drums.volumeDb);
     engine.setVolume("master", s.mixer.master.volumeDb);
+    engine.setRandomiseVariation(s.randomiseVariation);
     engine.loadTrack(t, true);
     await engine.start();
     status.set("playing");

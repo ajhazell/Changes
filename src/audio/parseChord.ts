@@ -140,9 +140,14 @@ export function chordTones(p: ParsedChord): number[] {
       tones.push(root + 5, root + 7);
       break;
   }
-  // 7s
+  // 7s. For explicit-major chords (e.g. "Cmaj7"), the parser keeps quality
+  // as "maj" with "7" in extensions — that means major-7th, not dominant-7.
   if (p.quality !== "dim" && p.quality !== "halfDim" && p.quality !== "dom") {
-    if (p.extensions.includes("7")) tones.push(root + 10);
+    if (p.quality === "maj" && p.extensions.includes("7")) {
+      tones.push(root + 11);
+    } else if (p.extensions.includes("7")) {
+      tones.push(root + 10);
+    }
     if (p.extensions.includes("maj7") || p.extensions.includes("M7"))
       tones.push(root + 11);
   }

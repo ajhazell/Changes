@@ -66,6 +66,77 @@ describe("buildSchedule", () => {
   });
 });
 
+describe("bar-aware variation", () => {
+  const repeatedTrack: Track = {
+    id: "rep",
+    title: "Repeated",
+    key: "C",
+    style: "swing",
+    tempoBpm: 120,
+    timeSig: [4, 4],
+    sections: [
+      {
+        id: "s1",
+        label: "A",
+        repeats: 1,
+        bars: [
+          { id: "b1", chords: [{ symbol: "Cmaj7", beats: 4 }] },
+          { id: "b2", chords: [{ symbol: "Cmaj7", beats: 4 }] },
+          { id: "b3", chords: [{ symbol: "Cmaj7", beats: 4 }] },
+          { id: "b4", chords: [{ symbol: "Cmaj7", beats: 4 }] },
+        ],
+      },
+    ],
+    version: 1,
+  };
+
+  it("piano events are not bit-identical across repeated chord bars", () => {
+    const { events } = buildSchedule(repeatedTrack);
+    const pianoByBar: Map<number, typeof events> = new Map();
+    for (const e of events) {
+      if (e.type === "piano") {
+        const arr = pianoByBar.get(e.bar) ?? [];
+        arr.push(e);
+        pianoByBar.set(e.bar, arr);
+      }
+    }
+    const bars = [...pianoByBar.values()];
+    expect(bars.length).toBeGreaterThan(1);
+    // At least two of the bars must have a different number of piano hits
+    // OR different velocity/timing footprints.
+    const fingerprints = bars.map((arr) =>
+      arr
+        .map((e) =>
+          e.type === "piano" ? `${(e.time % 4).toFixed(2)}:${e.midis.length}` : "",
+        )
+        .join("|"),
+    );
+    const unique = new Set(fingerprints);
+    expect(unique.size).toBeGreaterThan(1);
+  });
+
+  it("drum fill replaces base pattern on last bar of a repeat", () => {
+    const fillTrack: Track = {
+      ...repeatedTrack,
+      sections: [
+        {
+          ...repeatedTrack.sections[0],
+          repeats: 2,
+        },
+      ],
+    };
+    const { events } = buildSchedule(fillTrack);
+    // Find the snare hits — base swing pattern has none, fill has several
+    const snares = events.filter((e) => e.type === "drum" && e.inst === "snare");
+    expect(snares.length).toBeGreaterThan(0);
+    // Snares should only appear in the LAST bar of each repeat
+    // (bar 3 within each 4-bar repeat at time 12, and bar 3 at time 28)
+    for (const s of snares) {
+      expect(s.bar).toBe(3);
+    }
+  });
+});
+
 describe("slash chords end-to-end", () => {
   const slashTrack: Track = {
     id: "slash",

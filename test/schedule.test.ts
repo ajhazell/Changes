@@ -65,3 +65,53 @@ describe("buildSchedule", () => {
     }
   });
 });
+
+describe("slash chords end-to-end", () => {
+  const slashTrack: Track = {
+    id: "slash",
+    title: "Slash",
+    key: "C",
+    style: "swing",
+    tempoBpm: 120,
+    timeSig: [4, 4],
+    sections: [
+      {
+        id: "s1",
+        label: "A",
+        repeats: 1,
+        bars: [
+          { id: "b1", chords: [{ symbol: "C/E", beats: 4 }] },
+          { id: "b2", chords: [{ symbol: "D/F#", beats: 4 }] },
+          { id: "b3", chords: [{ symbol: "Bbm7b5/Eb", beats: 4 }] },
+          { id: "b4", chords: [{ symbol: "G7/B", beats: 4 }] },
+        ],
+      },
+    ],
+    version: 1,
+  };
+
+  it("bass plays the slash note on each bar's downbeat", () => {
+    const { events } = buildSchedule(slashTrack);
+    const downbeats = events
+      .filter((e) => e.type === "bass" && Number.isInteger(e.time) && e.time % 4 === 0)
+      .map((e) => (e as Extract<typeof events[number], { type: "bass" }>).midi % 12);
+    // expected slash bass pitch classes: E(4), F#(6), Eb(3), B(11)
+    expect(downbeats).toEqual([4, 6, 3, 11]);
+  });
+
+  it("piano voicing is built on the chord root, not the slash bass", () => {
+    const { events } = buildSchedule(slashTrack);
+    const firstPiano = events.find((e) => e.type === "piano");
+    expect(firstPiano).toBeDefined();
+    if (firstPiano && firstPiano.type === "piano") {
+      // C/E: piano voices E and B (3rd + 7th of C... bare maj triad has no 7,
+      // so just the 3rd E remains). Either way, every voice must come from C
+      // major's chord tones, not E's.
+      const cMajorPcs = new Set([0, 4, 7]);
+      for (const m of firstPiano.midis) {
+        expect(cMajorPcs.has(m % 12)).toBe(true);
+      }
+    }
+  });
+});
+

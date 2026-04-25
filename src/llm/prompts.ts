@@ -24,12 +24,13 @@ type Track = {
 
 Rules:
 - Per-bar chord beats MUST sum exactly to timeSig[0].
-- Use standard chord-symbol grammar: roots A-G with #/b; qualities maj/m/dim/aug/sus; extensions 7,9,11,13 with #/b; slash bass after /.
+- Use standard chord-symbol grammar: roots A-G with #/b; qualities maj/m/dim/aug/sus; extensions 7,9,11,13 with #/b.
+- Slash chords are fully supported: append "/<note>" after any chord (e.g. "C/E", "D/F#", "Bbm7b5/Eb"). Use them for inversions, pedal-bass voicings, and approach motion in the bass line where idiomatic.
 - Make the last bar resolve naturally to the first bar so repeats sound musical (seamless loop).
 - Return ONLY the JSON object.
 
 Examples of acceptable chord symbols:
-"Cmaj7", "Dm7", "G7b9", "F#m7b5", "Bb13", "Ab/Eb", "C7sus", "Edim7"
+"Cmaj7", "Dm7", "G7b9", "F#m7b5", "Bb13", "Ab/Eb", "G7/B", "Am/G", "C7sus", "Edim7"
 `;
 
 export function userPromptForGenerate(prompt: string): string {
